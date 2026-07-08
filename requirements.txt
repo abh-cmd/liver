@@ -1,9 +1,8 @@
-streamlit
-pandas
-numpy
-scikit-learn
-catboost
-shap
-matplotlib
-seaborn
-joblib
+streamlit>=1.50
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+catboost==1.2.10
+shap==0.51.0
+matplotlib>=3.9
+joblib>=1.4
