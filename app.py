@@ -12,48 +12,109 @@ ARTIFACTS = os.path.join(ROOT, 'artifacts')
 
 st.set_page_config(page_title='LiverLens — Liver Disease Risk Predictor', layout='wide', page_icon='🫀')
 
-st.markdown("""
+# Chart-surface / ink tokens (dataviz skill's validated dark-mode reference palette)
+SURFACE = '#1a1a19'
+CARD = '#262624'
+PRIMARY_INK = '#ffffff'
+SECONDARY_INK = '#c3c2b7'
+MUTED_INK = '#898781'
+HAIRLINE = '#2c2c2a'
+BORDER = 'rgba(255,255,255,0.10)'
+ACCENT = '#CC785C'
+
+STATUS = {
+    'None':     {'hex': '#0ca30c', 'icon': '✓',  'word': 'Healthy range'},
+    'Mild':     {'hex': '#fab219', 'icon': '!',  'word': 'Mild'},
+    'Moderate': {'hex': '#ec835a', 'icon': '‼',  'word': 'Moderate'},
+    'Severe':   {'hex': '#d03b3b', 'icon': '⛔', 'word': 'Severe'},
+}
+
+st.markdown(f"""
 <style>
-#MainMenu, footer, header {visibility: hidden;}
-.block-container {padding-top: 2rem; padding-bottom: 3rem; max-width: 1100px;}
+#MainMenu, footer, header {{visibility: hidden;}}
+html, body, [class*="css"] {{
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}}
+.block-container {{padding-top: 2rem; padding-bottom: 3rem; max-width: 1100px;}}
 
-h1 {font-weight: 700; letter-spacing: -0.02em;}
-h3 {font-weight: 650;}
+h1 {{font-weight: 700; letter-spacing: -0.02em; color: {PRIMARY_INK};}}
+h3 {{font-weight: 650;}}
+p, li {{color: {SECONDARY_INK};}}
 
-div[data-testid="stForm"] {
-    background: #262624;
-    border: 1px solid #3a3a37;
+div[data-testid="stForm"] {{
+    background: {CARD};
+    border: 1px solid {BORDER};
     border-radius: 14px;
     padding: 1.75rem 1.75rem 0.5rem 1.75rem;
-}
-div[data-testid="stForm"] h3 {
-    color: #CC785C;
-    border-bottom: 1px solid #3a3a37;
+}}
+div[data-testid="stForm"] h3 {{
+    color: {ACCENT};
+    border-bottom: 1px solid {HAIRLINE};
     padding-bottom: 0.5rem;
     margin-bottom: 1rem;
-}
+}}
 
-div[data-testid="stVerticalBlockBorderWrapper"] {
+div[data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 14px !important;
-}
+}}
 
-div[data-testid="stFormSubmitButton"] button {
-    background-color: #CC785C;
-    color: #1A1A19;
+div[data-testid="stFormSubmitButton"] button {{
+    background-color: {ACCENT};
+    color: {SURFACE};
     font-weight: 650;
     border: none;
     border-radius: 10px;
     padding: 0.6rem 0;
-}
-div[data-testid="stFormSubmitButton"] button:hover {
+}}
+div[data-testid="stFormSubmitButton"] button:hover {{
     background-color: #B8694E;
     color: white;
-}
+}}
 
-[data-testid="stExpander"] {
-    border: 1px solid #3a3a37;
+[data-testid="stExpander"] {{
+    border: 1px solid {BORDER};
     border-radius: 12px;
-}
+}}
+
+/* ---- Stat tile (KPI) ---- */
+.stat-tile {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 14px;
+    padding: 1.3rem 1.5rem;
+    height: 100%;
+}}
+.stat-tile .stat-label {{
+    color: {MUTED_INK};
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.4rem;
+}}
+.stat-tile .stat-value {{
+    color: {PRIMARY_INK};
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+}}
+.stat-tile .stat-sub {{
+    color: {SECONDARY_INK};
+    font-size: 0.88rem;
+    margin-top: 0.5rem;
+}}
+
+/* ---- Meter (same-ramp progress track) ---- */
+.meter-track {{
+    width: 100%;
+    height: 10px;
+    border-radius: 6px;
+    margin-top: 0.7rem;
+    overflow: hidden;
+}}
+.meter-fill {{
+    height: 100%;
+    border-radius: 6px;
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -121,13 +182,26 @@ def severity_level(score, predicted_label):
         return 'Moderate'
     return 'Severe'
 
-SEVERITY_COLOR = {'None': '#2e7d32', 'Mild': '#2e7d32', 'Moderate': '#e65100', 'Severe': '#c62828'}
 SEVERITY_NOTE = {
-    'None': 'No severity — all entered values fall within normal reference ranges.',
+    'None': 'All entered values fall within normal reference ranges.',
     'Mild': 'Early-stage severity — some values are outside normal range but only mildly.',
     'Moderate': 'Noticeable severity — several values are meaningfully outside normal range.',
     'Severe': 'High severity — multiple values are far outside normal range.',
 }
+
+def hex_to_rgba(hex_color, alpha):
+    hex_color = hex_color.lstrip('#')
+    r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+    return f'rgba({r},{g},{b},{alpha})'
+
+# Dark-surface styling for every matplotlib figure (fixes the SHAP waterfall,
+# which otherwise renders with its default white background inside the dark card)
+plt.rcParams.update({
+    'figure.facecolor': CARD, 'savefig.facecolor': CARD, 'axes.facecolor': CARD,
+    'axes.edgecolor': HAIRLINE, 'axes.labelcolor': PRIMARY_INK,
+    'text.color': PRIMARY_INK, 'xtick.color': MUTED_INK, 'ytick.color': PRIMARY_INK,
+    'grid.color': HAIRLINE,
+})
 
 # ---------------------------------------------------------------------------
 # Human-readable labels for the SHAP table / plain-English section
@@ -234,25 +308,39 @@ if submitted:
 
     st.write('')
 
-    # ---- 1. Disease prediction + 2. Severity ----
-    with st.container(border=True):
-        st.subheader('🩺 Predicted Diagnosis')
-        st.markdown(f'### {pred_name.replace("_", " ")}')
+    sev_score_10 = sev_score / 10
+    status = STATUS[sev_level]
 
-        st.subheader('📊 Severity')
-        color = SEVERITY_COLOR[sev_level]
-        sev_score_10 = sev_score / 10
-        st.markdown(
-            f"<span style='background-color:{color};color:white;padding:6px 14px;border-radius:6px;"
-            f"font-weight:600;font-size:1.1rem'>{sev_level}</span>&nbsp;&nbsp;score: {sev_score_10:.1f} / 10",
-            unsafe_allow_html=True,
-        )
-        if sev_level == 'None' and pred_name != 'Normal':
-            st.caption('Your blood biomarkers (AST, ALT, Bilirubin, Albumin, Alk. Phosphatase) are within normal '
-                        'range — this diagnosis is being driven mainly by the symptoms/history entered above, '
-                        'not by abnormal lab values.')
-        else:
-            st.caption(SEVERITY_NOTE[sev_level])
+    if sev_level == 'None' and pred_name != 'Normal':
+        severity_caption = ('Blood biomarkers are within normal range — this diagnosis is driven mainly by '
+                             'the symptoms/history entered, not by abnormal lab values.')
+    else:
+        severity_caption = SEVERITY_NOTE[sev_level]
+
+    # ---- 1 & 2. KPI row: Predicted Diagnosis + Severity (stat tiles) ----
+    kpi1, kpi2 = st.columns(2)
+    with kpi1:
+        st.markdown(f"""
+        <div class="stat-tile">
+            <div class="stat-label">🩺 Predicted Diagnosis</div>
+            <div class="stat-value">{pred_name.replace("_", " ")}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with kpi2:
+        fill_pct = min(100, max(0, sev_score_10 / 10 * 100))
+        st.markdown(f"""
+        <div class="stat-tile">
+            <div class="stat-label">Severity</div>
+            <div class="stat-value" style="color:{status['hex']}">{status['icon']} {status['word']}
+                <span style="font-size:1rem;color:{SECONDARY_INK};font-weight:500;">&nbsp;&nbsp;{sev_score_10:.1f} / 10</span>
+            </div>
+            <div class="meter-track" style="background:{hex_to_rgba(status['hex'], 0.18)}">
+                <div class="meter-fill" style="width:{fill_pct}%;background:{status['hex']}"></div>
+            </div>
+            <div class="stat-sub">{severity_caption}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    st.write('')
 
     # ---- 3. Dynamic SHAP waterfall ----
     with st.container(border=True):
@@ -277,9 +365,20 @@ if submitted:
         })
         contrib_df['Effect'] = np.where(contrib_df['SHAP Value'] > 0, '⬆ Increases risk', '⬇ Decreases risk')
         contrib_df = contrib_df.reindex(contrib_df['SHAP Value'].abs().sort_values(ascending=False).index)
+        contrib_df['Impact'] = contrib_df['SHAP Value'].abs()
         contrib_df['Value'] = contrib_df['Value'].astype(str)
         contrib_df['SHAP Value'] = contrib_df['SHAP Value'].round(3)
-        st.dataframe(contrib_df, width='stretch', hide_index=True)
+        st.dataframe(
+            contrib_df[['Feature', 'Value', 'Effect', 'SHAP Value', 'Impact']],
+            width='stretch', hide_index=True,
+            column_config={
+                'Impact': st.column_config.ProgressColumn(
+                    'Relative Impact', min_value=0.0,
+                    max_value=float(contrib_df['Impact'].max()) or 1.0, format=' ',
+                ),
+                'SHAP Value': st.column_config.NumberColumn(format='%.3f'),
+            },
+        )
 
     # ---- 5. Plain-English explanation ----
     with st.container(border=True):
